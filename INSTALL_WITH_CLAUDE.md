@@ -6,6 +6,7 @@ Open Claude Code on the Pi and paste this whole message:
 
 Please install my GLP-1 Tracker app on this Raspberry Pi.
 
+0. Check there is at least 400 MB free with `df -h ~`. If not, tell me what is using the space before deleting anything.
 1. If `~/glp1-tracker` already exists, `cd` into it and run `./update.sh`, then skip to step 4.
 2. Otherwise run: `git clone https://github.com/Phindell/glp1-tracker.git ~/glp1-tracker`
 3. Run `cd ~/glp1-tracker && ./install.sh`. It asks for my sudo password to install the background services. If it fails, read the error, fix it and run it again (it is safe to re-run).

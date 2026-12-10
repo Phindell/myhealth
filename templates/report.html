@@ -3,7 +3,12 @@
 {% block heading %}Summary for doctor{% endblock %}
 {% block header_extra %}<button class="iconbtn" onclick="window.print()" aria-label="Print">⎙</button>{% endblock %}
 {% block content %}
-<p class="muted">Prepared {{ fmt_date(today, True) }}. Tap ⎙ then Share/Print, or Save to Files as PDF.</p>
+<div class="card noprint">
+  <button class="btn block" id="sharePdf" style="margin-top:0">Share PDF</button>
+  <a class="btn ghost block" href="{{ url_for('report_pdf', view=1) }}" target="_blank" rel="noopener">Open PDF</a>
+  <p class="muted" style="margin-bottom:0">Send it by Messages, Mail or AirDrop, or save it to Files. It includes the weight chart.</p>
+</div>
+<p class="muted">Prepared {{ fmt_date(today, True) }}.</p>
 
 <div class="card">
   <h2>Weight</h2>
@@ -66,4 +71,5 @@
   {% else %}<div class="empty">None logged.</div>{% endif %}
 </div>
 {% endblock %}
-{% block scripts %}<script>{% if s.first_dose %}GLP.weightChart('rWeight', null, {{ s.first_dose.date|tojson }});{% else %}GLP.weightChart('rWeight', null);{% endif %}</script>{% endblock %}
+{% block scripts %}<script>GLP.sharePdf('sharePdf', {{ url_for('report_pdf')|tojson }}, {{ url_for('report_pdf', view=1)|tojson }});</script>
+<script>{% if s.first_dose %}GLP.weightChart('rWeight', null, {{ s.first_dose.date|tojson }});{% else %}GLP.weightChart('rWeight', null);{% endif %}</script>{% endblock %}

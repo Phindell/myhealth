@@ -184,6 +184,31 @@
     wireRange(document.getElementById('globalRange'), render);
   };
 
+  // Share the summary PDF through the iPhone/iPad share sheet. The Web Share API needs https;
+  // on plain http it falls back to opening the PDF, which has its own share button.
+  GLP.sharePdf = function (id, url, viewUrl) {
+    var btn = document.getElementById(id); if (!btn) return;
+    btn.addEventListener('click', function () {
+      var label = btn.textContent;
+      btn.disabled = true; btn.textContent = 'Preparing…';
+      fetch(url, { credentials: 'same-origin' }).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.blob();
+      }).then(function (blob) {
+        var name = 'GLP-1 summary ' + new Date().toISOString().slice(0, 10) + '.pdf';
+        var file = new File([blob], name, { type: 'application/pdf' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          return navigator.share({ files: [file], title: 'GLP-1 summary' }).catch(function (e) {
+            if (e && e.name !== 'AbortError') throw e;
+          });
+        }
+        window.open(viewUrl, '_blank');
+      }).catch(function (e) {
+        alert('Could not make the PDF: ' + e.message);
+      }).finally(function () { btn.disabled = false; btn.textContent = label; });
+    });
+  };
+
   // Default the "time" field on BP to now.
   document.querySelectorAll('input[data-now]').forEach(function (i) {
     if (!i.value) { var n = new Date(); i.value = String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0'); }

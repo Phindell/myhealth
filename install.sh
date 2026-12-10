@@ -12,11 +12,21 @@ if [ "$(id -u)" -eq 0 ]; then
   echo "Run this as your normal user (not with sudo). It will ask for sudo when needed."; exit 1
 fi
 
+say "Checking free space"
+free_mb=$(df -Pm . | awk 'NR==2 {print $4}')
+if [ "${free_mb:-0}" -lt 400 ]; then
+  echo "Only ${free_mb} MB free on this disk. The app needs about 150 MB, plus room to download it (400 MB free to be safe)."
+  echo "Free some space (for example: sudo apt-get clean) and run ./install.sh again."
+  exit 1
+fi
+echo "${free_mb} MB free: OK"
+
 say "Checking system packages"
 need=()
 python3 -c 'import venv, ensurepip' 2>/dev/null || need+=(python3-venv)
 command -v git >/dev/null || need+=(git)
 command -v curl >/dev/null || need+=(curl)
+[ -f /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf ] || need+=(fonts-dejavu-core)
 if [ ${#need[@]} -gt 0 ]; then
   sudo apt-get update -qq
   sudo apt-get install -y "${need[@]}"
@@ -26,7 +36,7 @@ python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' || { e
 say "Setting up Python environment (.venv)"
 [ -d .venv ] || python3 -m venv .venv
 .venv/bin/pip install --quiet --upgrade pip
-.venv/bin/pip install --quiet -r requirements.txt
+.venv/bin/pip install --quiet --no-cache-dir -r requirements.txt
 
 say "Preparing database"
 mkdir -p data

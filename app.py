@@ -631,15 +631,11 @@ def export_csv(table):
                     headers={"Content-Disposition": f"attachment; filename=glp1-{table}-{today()}.csv"})
 
 
-@app.route("/report")
-def report():
-    conn = g.db
+def report_data(conn):
     s = summary(conn)
     _, labs_ = lab_overview(conn)
-    doses_ = conn.execute("SELECT * FROM doses ORDER BY date").fetchall()
-    # condense dose history into periods
-    periods = []
-    for d in doses_:
+    periods = []  # dose history condensed into periods of the same medication and strength
+    for d in conn.execute("SELECT * FROM doses ORDER BY date, id"):
         if periods and periods[-1]["medication"] == d["medication"] and periods[-1]["dose_mg"] == d["dose_mg"]:
             periods[-1]["end"] = d["date"]
             periods[-1]["n"] += 1
@@ -654,8 +650,33 @@ def report():
     since30 = (dt.date.today() - dt.timedelta(days=30)).isoformat()
     sym = conn.execute("SELECT symptom, COUNT(*) n, ROUND(AVG(severity),1) avg, MAX(severity) mx FROM side_effects "
                        "WHERE date>=? GROUP BY symptom ORDER BY n DESC", (since30,)).fetchall()
-    return render_template("report.html", s=s, labs=labs_, periods=periods, bp30=bp_avg(30), bp90=bp_avg(90),
-                           sym=sym, page="settings")
+    return dict(s=s, labs=labs_, periods=periods, bp30=bp_avg(30), bp90=bp_avg(90), sym=sym)
+
+
+@app.route("/report")
+def report():
+    return render_template("report.html", page="settings", **report_data(g.db))
+
+
+@app.route("/report.pdf")
+def report_pdf():
+    import pdf_report
+    d = report_data(g.db)
+    first = d["s"].get("first_dose")
+    since = None
+    if first:
+        prev = g.db.execute("SELECT MAX(date) d FROM weights WHERE date <= ?", (first["date"],)).fetchone()["d"]
+        since = prev or first["date"]
+    weights = g.db.execute("SELECT date, weight_kg FROM weights WHERE date >= ? ORDER BY date",
+                           (since or "0000",)).fetchall()
+    pdf = pdf_report.build(d, weights=[(w["date"], to_disp(w["weight_kg"], 2)) for w in weights],
+                           doses=dose_changes(g.db), unit=unit(), to_disp=to_disp, ref_text=ref_text,
+                           fmt_date=fmt_date, goal=to_disp(float(g.settings["goal_weight_kg"]))
+                           if g.settings.get("goal_weight_kg") else None)
+    disp = "inline" if request.args.get("view") else "attachment"
+    return Response(pdf, mimetype="application/pdf",
+                    headers={"Content-Disposition": f'{disp}; filename="GLP-1 summary {today()}.pdf"',
+                             "Cache-Control": "no-store"})
 
 
 @app.route("/health")

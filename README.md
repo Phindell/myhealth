@@ -8,7 +8,7 @@ A small, private web app for the Raspberry Pi. It keeps your GLP-1 progress toge
 - **Blood pressure**: readings, 7- and 30-day averages, category colours, and a trend chart
 - **Blood tests**: enter a whole panel at once, see the change against your last result, out-of-range flags and history charts
 - **Garmin stats**: steps, sleep and resting heart rate
-- **Doctor summary**: a printable page plus CSV export
+- **Doctor summary**: a printable page, a one-tap Share PDF (with the weight chart) and CSV export
 
 Charts mark every dose change, so you can see how each step-up affects weight, BP, labs and side effects.
 
@@ -40,6 +40,9 @@ cd ~/glp1-tracker && ./install.sh
 | `./glp1 uninstall` | Remove the services (keeps your data) |
 
 ## Notes
+
+- Space: about 150 MB installed. Your data grows by roughly 0.5 MB a year, plus up to 30 nightly backups. It uses about 60 MB of memory.
+- **Share PDF:** on plain `http://` the iPhone opens the PDF and you share it from there. Over `https://` (for example Tailscale's HTTPS) it goes straight to the share sheet.
 
 - Garmin login: your password is sent to Garmin once and isn't stored. Login tokens are saved in `~/.garminconnect` (readable only by you).
 - Sync runs every 2 hours. The first sync pulls 2 years of weigh-ins and 30 days of activity.
