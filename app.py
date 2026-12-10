@@ -1,4 +1,4 @@
-"""GLP-1 Tracker: a small Flask web app meant to run on a Raspberry Pi."""
+"""MyHealth: a small Flask web app meant to run on a Raspberry Pi."""
 import csv
 import datetime as dt
 import io
@@ -12,7 +12,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 import db
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("GLP1_SECRET") or os.urandom(24)
+app.secret_key = os.environ.get("MYHEALTH_SECRET") or os.urandom(24)
 app.config.update(SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_HTTPONLY=True,
                   PERMANENT_SESSION_LIFETIME=dt.timedelta(days=90))
 
@@ -628,7 +628,7 @@ def export_csv(table):
     w.writerow([c[0] for c in cur.description])
     w.writerows(cur.fetchall())
     return Response(buf.getvalue(), mimetype="text/csv",
-                    headers={"Content-Disposition": f"attachment; filename=glp1-{table}-{today()}.csv"})
+                    headers={"Content-Disposition": f"attachment; filename=myhealth-{table}-{today()}.csv"})
 
 
 def report_data(conn):
@@ -675,7 +675,7 @@ def report_pdf():
                            if g.settings.get("goal_weight_kg") else None)
     disp = "inline" if request.args.get("view") else "attachment"
     return Response(pdf, mimetype="application/pdf",
-                    headers={"Content-Disposition": f'{disp}; filename="GLP-1 summary {today()}.pdf"',
+                    headers={"Content-Disposition": f'{disp}; filename="MyHealth summary {today()}.pdf"',
                              "Cache-Control": "no-store"})
 
 
@@ -687,10 +687,10 @@ def health():
 db.init_db()
 
 if __name__ == "__main__":
-    port = int(os.environ.get("GLP1_PORT", 8080))
-    if os.environ.get("GLP1_DEV"):
+    port = int(os.environ.get("MYHEALTH_PORT", 8080))
+    if os.environ.get("MYHEALTH_DEV"):
         app.run(host="0.0.0.0", port=port, debug=True)
     else:
         from waitress import serve
-        print(f"GLP-1 Tracker running on port {port}")
+        print(f"MyHealth running on port {port}")
         serve(app, host="0.0.0.0", port=port, threads=4)

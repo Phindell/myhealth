@@ -1,5 +1,5 @@
 [Unit]
-Description=GLP-1 Tracker: sync from Garmin Connect
+Description=MyHealth: sync from Garmin Connect
 After=network-online.target
 Wants=network-online.target
 

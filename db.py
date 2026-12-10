@@ -1,11 +1,11 @@
-"""SQLite storage for the GLP-1 tracker."""
+"""SQLite storage for MyHealth."""
 import os
 import sqlite3
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
-DATA_DIR = Path(os.environ.get("GLP1_DATA", BASE_DIR / "data"))
-DB_PATH = DATA_DIR / "glp1.db"
+DATA_DIR = Path(os.environ.get("MYHEALTH_DATA", BASE_DIR / "data"))
+DB_PATH = DATA_DIR / "myhealth.db"
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS weights (
@@ -148,14 +148,14 @@ def backup(dest_dir=None, keep=30):
 
     dest = Path(dest_dir or DATA_DIR / "backups")
     dest.mkdir(parents=True, exist_ok=True)
-    target = dest / f"glp1-{_dt.date.today().isoformat()}.db"
+    target = dest / f"myhealth-{_dt.date.today().isoformat()}.db"
     src = connect()
     out = sqlite3.connect(target)
     with out:
         src.backup(out)
     out.close()
     src.close()
-    old = sorted(dest.glob("glp1-*.db"))[:-keep]
+    old = sorted(dest.glob("myhealth-*.db"))[:-keep]
     for f in old:
         f.unlink()
     return target

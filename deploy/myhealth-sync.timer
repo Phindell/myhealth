@@ -1,5 +1,5 @@
 [Unit]
-Description=GLP-1 Tracker: sync every 2 hours
+Description=MyHealth: sync every 2 hours
 
 [Timer]
 OnBootSec=3min

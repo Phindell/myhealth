@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Helper: ./myhealth <command>
+cd "$(dirname "$0")"
+PORT="$(grep -E '^MYHEALTH_PORT=' .env 2>/dev/null | cut -d= -f2)"; PORT="${PORT:-8080}"
+case "${1:-help}" in
+  status)  systemctl --no-pager status myhealth.service | head -5; systemctl list-timers --no-pager 'myhealth*' ;;
+  sync)    .venv/bin/python garmin_sync.py ${2:+--days "$2"} ;;
+  login)   .venv/bin/python garmin_sync.py --login ;;
+  logs)    journalctl -u myhealth -u myhealth-sync -n "${2:-50}" --no-pager ;;
+  restart) sudo systemctl restart myhealth.service && echo restarted ;;
+  update)  ./update.sh ;;
+  backup)  ./backup.sh ;;
+  reset-pin) .venv/bin/python db.py reset-pin ;;
+  url)     echo "http://$(hostname).local:$PORT  or  http://$(hostname -I | awk '{print $1}'):$PORT" ;;
+  uninstall)
+    sudo systemctl disable --now myhealth.service myhealth-sync.timer myhealth-backup.timer
+    sudo rm -f /etc/systemd/system/myhealth*.service /etc/systemd/system/myhealth*.timer
+    sudo systemctl daemon-reload
+    echo "Services removed. Your data is still in $(pwd)/data" ;;
+  *) echo "Usage: ./myhealth status|sync [days]|login|logs [n]|restart|update|backup|reset-pin|url|uninstall" ;;
+esac

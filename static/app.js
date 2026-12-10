@@ -1,4 +1,4 @@
-/* GLP-1 Tracker charts (Chart.js). Dates are plotted on a linear axis of day timestamps. */
+/* MyHealth charts (Chart.js). Dates are plotted on a linear axis of day timestamps. */
 (function () {
   'use strict';
   var DAY = 864e5;
@@ -195,10 +195,10 @@
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.blob();
       }).then(function (blob) {
-        var name = 'GLP-1 summary ' + new Date().toISOString().slice(0, 10) + '.pdf';
+        var name = 'MyHealth summary ' + new Date().toISOString().slice(0, 10) + '.pdf';
         var file = new File([blob], name, { type: 'application/pdf' });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          return navigator.share({ files: [file], title: 'GLP-1 summary' }).catch(function (e) {
+          return navigator.share({ files: [file], title: 'MyHealth summary' }).catch(function (e) {
             if (e && e.name !== 'AbortError') throw e;
           });
         }

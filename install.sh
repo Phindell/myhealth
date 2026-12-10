@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# GLP-1 Tracker installer for Raspberry Pi OS (Debian). Safe to run again.
+# MyHealth installer for Raspberry Pi OS (Debian). Safe to run again.
 set -euo pipefail
 cd "$(dirname "$0")"
 APP_DIR="$(pwd)"
 RUN_USER="$(id -un)"
-PORT="${GLP1_PORT:-8080}"
+PORT="${MYHEALTH_PORT:-8080}"
 
 say() { printf '\n\033[1;34m==>\033[0m %s\n' "$*"; }
 
@@ -45,20 +45,20 @@ chmod 700 data
 
 if [ ! -f .env ]; then
   umask 077
-  printf 'GLP1_SECRET=%s\nGLP1_PORT=%s\n' "$(.venv/bin/python -c 'import secrets;print(secrets.token_hex(24))')" "$PORT" > .env
+  printf 'MYHEALTH_SECRET=%s\nMYHEALTH_PORT=%s\n' "$(.venv/bin/python -c 'import secrets;print(secrets.token_hex(24))')" "$PORT" > .env
 fi
-PORT="$(grep -E '^GLP1_PORT=' .env | cut -d= -f2)"
+PORT="$(grep -E '^MYHEALTH_PORT=' .env | cut -d= -f2)"
 
 # Is the port taken by something other than us?
-if ss -ltnH "sport = :$PORT" 2>/dev/null | grep -q . && ! systemctl is-active --quiet glp1; then
+if ss -ltnH "sport = :$PORT" 2>/dev/null | grep -q . && ! systemctl is-active --quiet myhealth; then
   for p in 8081 8082 8090 8181 8888; do
     if ! ss -ltnH "sport = :$p" | grep -q .; then
       echo "Port $PORT is in use, using $p instead."
-      sed -i "s/^GLP1_PORT=.*/GLP1_PORT=$p/" .env; PORT=$p; break
+      sed -i "s/^MYHEALTH_PORT=.*/MYHEALTH_PORT=$p/" .env; PORT=$p; break
     fi
   done
 fi
-chmod +x glp1 update.sh backup.sh
+chmod +x myhealth update.sh backup.sh
 
 say "Installing background services (needs sudo)"
 tmp="$(mktemp -d)"
@@ -68,8 +68,8 @@ done
 sudo install -m 644 "$tmp"/* /etc/systemd/system/
 rm -rf "$tmp"
 sudo systemctl daemon-reload
-sudo systemctl enable --now glp1.service glp1-sync.timer glp1-backup.timer
-sudo systemctl restart glp1.service
+sudo systemctl enable --now myhealth.service myhealth-sync.timer myhealth-backup.timer
+sudo systemctl restart myhealth.service
 
 say "Checking the app is up"
 for i in $(seq 1 20); do
@@ -77,14 +77,14 @@ for i in $(seq 1 20); do
   sleep 1
 done
 if [ "${ok:-}" != 1 ]; then
-  echo "The app did not start. Recent log:"; sudo journalctl -u glp1 -n 30 --no-pager; exit 1
+  echo "The app did not start. Recent log:"; sudo journalctl -u myhealth -n 30 --no-pager; exit 1
 fi
 
 HOST="$(hostname)"
 IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
 cat <<MSG
 
-✅ GLP-1 Tracker is running.
+✅ MyHealth is running.
 
 Open on your iPhone/iPad (same Wi-Fi):
     http://$HOST.local:$PORT

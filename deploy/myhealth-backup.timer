@@ -1,5 +1,5 @@
 [Unit]
-Description=GLP-1 Tracker: nightly backup
+Description=MyHealth: nightly backup
 
 [Timer]
 OnCalendar=*-*-* 03:15

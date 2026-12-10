@@ -1,4 +1,4 @@
-# GLP-1 Tracker
+# MyHealth
 
 A small, private web app for the Raspberry Pi. It keeps your GLP-1 progress together in one place:
 
@@ -12,7 +12,7 @@ A small, private web app for the Raspberry Pi. It keeps your GLP-1 progress toge
 
 Charts mark every dose change, so you can see how each step-up affects weight, BP, labs and side effects.
 
-Everything is stored in `data/glp1.db` on the Pi and never leaves your home network. The only outside connection is to Garmin Connect.
+Everything is stored in `data/myhealth.db` on the Pi and never leaves your home network. The only outside connection is to Garmin Connect.
 
 ## Install
 
@@ -21,23 +21,23 @@ See **[INSTALL_WITH_CLAUDE.md](INSTALL_WITH_CLAUDE.md)**. You paste one message 
 To install by hand instead:
 
 ```bash
-git clone https://github.com/Phindell/glp1-tracker.git ~/glp1-tracker
-cd ~/glp1-tracker && ./install.sh
+git clone https://github.com/Phindell/myhealth.git ~/myhealth
+cd ~/myhealth && ./install.sh
 ```
 
 ## Day to day
 
-| Command (in `~/glp1-tracker`) | What it does |
+| Command (in `~/myhealth`) | What it does |
 |---|---|
-| `./glp1 url` | Show the address for your iPhone/iPad |
-| `./glp1 status` | Is it running, and when is the next sync |
-| `./glp1 sync` | Sync from Garmin now (`./glp1 sync 365` re-checks a year) |
-| `./glp1 logs` | Recent log lines |
-| `./glp1 update` | Back up, pull the latest version, re-install |
-| `./glp1 backup` | Back up the database now (also runs nightly; keeps 30) |
-| `./glp1 reset-pin` | Remove a forgotten PIN (then set a new one in Settings) |
-| `./glp1 login` | Garmin login from the terminal (the web page does the same) |
-| `./glp1 uninstall` | Remove the services (keeps your data) |
+| `./myhealth url` | Show the address for your iPhone/iPad |
+| `./myhealth status` | Is it running, and when is the next sync |
+| `./myhealth sync` | Sync from Garmin now (`./myhealth sync 365` re-checks a year) |
+| `./myhealth logs` | Recent log lines |
+| `./myhealth update` | Back up, pull the latest version, re-install |
+| `./myhealth backup` | Back up the database now (also runs nightly; keeps 30) |
+| `./myhealth reset-pin` | Remove a forgotten PIN (then set a new one in Settings) |
+| `./myhealth login` | Garmin login from the terminal (the web page does the same) |
+| `./myhealth uninstall` | Remove the services (keeps your data) |
 
 ## Notes
 

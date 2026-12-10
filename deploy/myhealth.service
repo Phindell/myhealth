@@ -1,5 +1,5 @@
 [Unit]
-Description=GLP-1 Tracker web app
+Description=MyHealth web app
 After=network-online.target
 Wants=network-online.target
 

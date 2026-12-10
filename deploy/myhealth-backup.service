@@ -1,5 +1,5 @@
 [Unit]
-Description=GLP-1 Tracker: nightly database backup
+Description=MyHealth: nightly database backup
 
 [Service]
 Type=oneshot

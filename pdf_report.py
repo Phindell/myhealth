@@ -46,7 +46,7 @@ class Report(FPDF):
     def footer(self):
         self.set_y(-12)
         self.font(8, color=GREY)
-        self.cell(0, 5, self.t(f"GLP-1 Tracker · personal record, not medical advice · page {self.page_no()}"), align="C")
+        self.cell(0, 5, self.t(f"MyHealth · personal record, not medical advice · page {self.page_no()}"), align="C")
 
     def section(self, title):
         if self.get_y() > self.h - 50:

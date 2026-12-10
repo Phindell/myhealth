@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block heading %}GLP-1 Tracker{% endblock %}
+{% block heading %}MyHealth{% endblock %}
 {% block head %}<style>nav.tabs, header.top .iconbtn { display: none; } body { padding-bottom: 0; }</style>{% endblock %}
 {% block content %}
 <form class="card" method="post" style="max-width:360px;margin:40px auto;text-align:center">
@@ -9,6 +9,6 @@
   <input type="hidden" name="next" value="{{ next }}">
   <input class="big-num" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="current-password" maxlength="8" required autofocus aria-label="PIN" style="letter-spacing:.4em">
   <button class="btn block">Unlock</button>
-  <p class="muted">Forgot it? Ask Claude on the Pi to run <code>./glp1 reset-pin</code> in the glp1-tracker folder.</p>
+  <p class="muted">Forgot it? Ask Claude on the Pi to run <code>./myhealth reset-pin</code> in the myhealth folder.</p>
 </form>
 {% endblock %}

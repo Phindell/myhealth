@@ -1,6 +1,6 @@
 {
-  "name": "GLP-1 Tracker",
-  "short_name": "GLP-1",
+  "name": "MyHealth",
+  "short_name": "MyHealth",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f4f4f2",
