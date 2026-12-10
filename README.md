@@ -35,6 +35,7 @@ cd ~/glp1-tracker && ./install.sh
 | `./glp1 logs` | Recent log lines |
 | `./glp1 update` | Back up, pull the latest version, re-install |
 | `./glp1 backup` | Back up the database now (also runs nightly; keeps 30) |
+| `./glp1 reset-pin` | Remove a forgotten PIN (then set a new one in Settings) |
 | `./glp1 login` | Garmin login from the terminal (the web page does the same) |
 | `./glp1 uninstall` | Remove the services (keeps your data) |
 
@@ -44,5 +45,5 @@ cd ~/glp1-tracker && ./install.sh
 - Sync runs every 2 hours. The first sync pulls 2 years of weigh-ins and 30 days of activity.
 - If the Mi scale misses a weigh-in, add it on the **Trends** page.
 - Lab reference ranges are typical values. Change them in **Settings** to match your own lab's report. UK/EU and US unit presets are included.
-- There's no login screen, so anyone on your home Wi-Fi who knows the address can open it. Don't expose the port to the internet. For access away from home, use Tailscale.
+- **PIN lock:** turn it on in Settings, or from the prompt on the Home page. Each device asks for the PIN once, then remembers it for 90 days. Changing the PIN signs out every device. After 5 wrong tries it locks for 5 minutes. Don't expose the port to the internet: it's plain HTTP for your home network. For access away from home, use Tailscale.
 - This is a personal record-keeping tool, not medical advice.

@@ -13,6 +13,11 @@
   <b>Connect your Garmin account</b><div class="muted">Needed to bring in weigh-ins from your scale, plus steps, sleep and heart rate. Tap to connect.</div>
 </a>
 {% endif %}
+{% if not settings.pin_hash %}
+<a class="card" href="{{ url_for('settings') }}#pin" style="display:block">
+  <b>🔒 Protect your data with a PIN</b><div class="muted">Right now anyone on your Wi-Fi can open this. Tap to set a PIN.</div>
+</a>
+{% endif %}
 
 {% if s.current %}
 <div class="card">

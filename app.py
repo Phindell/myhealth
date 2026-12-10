@@ -6,12 +6,15 @@ import os
 import threading
 
 from flask import (Flask, Response, abort, flash, g, jsonify, redirect, render_template,
-                   request, url_for)
+                   request, session, url_for)
+from werkzeug.security import check_password_hash, generate_password_hash
 
 import db
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("GLP1_SECRET") or os.urandom(24)
+app.config.update(SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_HTTPONLY=True,
+                  PERMANENT_SESSION_LIFETIME=dt.timedelta(days=90))
 
 MEDICATIONS = ["Mounjaro (tirzepatide)", "Zepbound (tirzepatide)", "Ozempic (semaglutide)",
                "Wegovy (semaglutide)", "Rybelsus (oral semaglutide)", "Saxenda (liraglutide)",
@@ -29,6 +32,12 @@ LB = 2.2046226218
 def _open_db():
     g.db = db.connect()
     g.settings = db.get_settings(g.db)
+    # PIN lock: everything except the PIN page, static files and the health check needs an unlocked session.
+    if (g.settings.get("pin_hash") and request.endpoint not in ("pin", "static", "health")
+            and session.get("pin_ok") != g.settings["pin_hash"][-12:]):
+        if request.path.startswith("/api/"):
+            abort(401)
+        return redirect(url_for("pin", next=request.full_path if request.method == "GET" else None))
 
 
 @app.teardown_request
@@ -490,6 +499,77 @@ def garmin_mfa():
     flash("Connected to Garmin. Syncing now…", "ok")
     threading.Thread(target=_bg_sync, daemon=True).start()
     return redirect(url_for("dashboard"))
+
+
+# ---------- PIN lock ----------
+
+_pin_fails = {}  # ip -> (count, first_fail_time)
+PIN_MAX_TRIES, PIN_LOCK_SECS = 5, 300
+
+
+def _valid_pin(p):
+    return p.isdigit() and 4 <= len(p) <= 8
+
+
+@app.route("/pin", methods=["GET", "POST"])
+def pin():
+    import time
+    h = g.settings.get("pin_hash")
+    if not h:
+        return redirect(url_for("dashboard"))
+    nxt = request.values.get("next") or ""
+    if not nxt.startswith("/") or nxt.startswith("//"):
+        nxt = url_for("dashboard")
+    ip = request.remote_addr or "?"
+    count, first = _pin_fails.get(ip, (0, 0))
+    if time.time() - first > PIN_LOCK_SECS:
+        count, first = 0, 0
+    error = None
+    if request.method == "POST":
+        if count >= PIN_MAX_TRIES:
+            wait = int(PIN_LOCK_SECS - (time.time() - first)) // 60 + 1
+            error = f"Too many tries. Wait {wait} min."
+        elif check_password_hash(h, request.form.get("pin", "")):
+            _pin_fails.pop(ip, None)
+            session.permanent = True
+            session["pin_ok"] = h[-12:]
+            return redirect(nxt)
+        else:
+            _pin_fails[ip] = (count + 1, first or time.time())
+            left = PIN_MAX_TRIES - count - 1
+            error = "Wrong PIN." + (f" {left} {'try' if left == 1 else 'tries'} left." if left else " Locked for 5 minutes.")
+    return render_template("pin.html", error=error, next=nxt, page="")
+
+
+@app.route("/settings/pin", methods=["POST"])
+def pin_set():
+    h = g.settings.get("pin_hash")
+    if h and not check_password_hash(h, request.form.get("current", "")):
+        flash("Current PIN is wrong.", "error")
+        return redirect(url_for("settings"))
+    if request.form.get("action") == "remove":
+        db.set_setting(g.db, "pin_hash", "")
+        session.pop("pin_ok", None)
+        flash("PIN removed.", "ok")
+        return redirect(url_for("settings"))
+    new, again = request.form.get("new", ""), request.form.get("again", "")
+    if not _valid_pin(new):
+        flash("PIN must be 4–8 digits.", "error")
+    elif new != again:
+        flash("The two PINs don't match.", "error")
+    else:
+        nh = generate_password_hash(new)
+        db.set_setting(g.db, "pin_hash", nh)
+        session.permanent = True
+        session["pin_ok"] = nh[-12:]
+        flash("PIN saved. Each device asks for it once every 90 days, or after you lock it.", "ok")
+    return redirect(url_for("settings"))
+
+
+@app.route("/lock", methods=["POST"])
+def lock():
+    session.pop("pin_ok", None)
+    return redirect(url_for("pin"))
 
 
 # ---------- settings ----------

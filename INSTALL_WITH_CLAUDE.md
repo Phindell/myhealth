@@ -20,7 +20,8 @@ Then on your iPhone/iPad:
 
 1. Open the address in **Safari** (on the same Wi-Fi as the Pi).
 2. Tap **Share → Add to Home Screen**.
-3. Open the app and tap **Connect your Garmin account**. Use the same account your scale uploads to. If Garmin sends you a code, enter it on the next screen.
+3. Tap **Protect your data with a PIN** and choose a 4–8 digit PIN.
+4. Tap **Connect your Garmin account**. Use the same account your scale uploads to. If Garmin sends you a code, enter it on the next screen.
 
 ## Later
 
@@ -29,3 +30,4 @@ Ask Claude on the Pi things like:
 - "Update my GLP-1 tracker": runs `~/glp1-tracker/update.sh`
 - "Is my GLP-1 tracker running?": runs `~/glp1-tracker/glp1 status`
 - "Show the GLP-1 tracker logs": runs `~/glp1-tracker/glp1 logs`
+- "I forgot my GLP-1 tracker PIN": runs `~/glp1-tracker/glp1 reset-pin`

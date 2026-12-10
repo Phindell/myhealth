@@ -92,6 +92,7 @@ DEFAULT_SETTINGS = {
     "lab_region": "uk",
     "last_sync": "",
     "last_sync_status": "",
+    "pin_hash": "",
 }
 
 
@@ -165,6 +166,11 @@ if __name__ == "__main__":
 
     if len(sys.argv) > 1 and sys.argv[1] == "backup":
         print(f"Backup written to {backup()}")
+    elif len(sys.argv) > 1 and sys.argv[1] == "reset-pin":
+        init_db()
+        with connect() as c:
+            set_setting(c, "pin_hash", "")
+        print("PIN removed. Set a new one in the app under Settings.")
     else:
         init_db()
         print(f"Database ready at {DB_PATH}")

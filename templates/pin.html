@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block heading %}GLP-1 Tracker{% endblock %}
+{% block head %}<style>nav.tabs, header.top .iconbtn { display: none; } body { padding-bottom: 0; }</style>{% endblock %}
+{% block content %}
+<form class="card" method="post" style="max-width:360px;margin:40px auto;text-align:center">
+  <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+  <p style="margin:8px 0 4px"><b>Enter your PIN</b></p>
+  {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <input class="big-num" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="current-password" maxlength="8" required autofocus aria-label="PIN" style="letter-spacing:.4em">
+  <button class="btn block">Unlock</button>
+  <p class="muted">Forgot it? Ask Claude on the Pi to run <code>./glp1 reset-pin</code> in the glp1-tracker folder.</p>
+</form>
+{% endblock %}

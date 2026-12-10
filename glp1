@@ -10,11 +10,12 @@ case "${1:-help}" in
   restart) sudo systemctl restart glp1.service && echo restarted ;;
   update)  ./update.sh ;;
   backup)  ./backup.sh ;;
+  reset-pin) .venv/bin/python db.py reset-pin ;;
   url)     echo "http://$(hostname).local:$PORT  or  http://$(hostname -I | awk '{print $1}'):$PORT" ;;
   uninstall)
     sudo systemctl disable --now glp1.service glp1-sync.timer glp1-backup.timer
     sudo rm -f /etc/systemd/system/glp1*.service /etc/systemd/system/glp1*.timer
     sudo systemctl daemon-reload
     echo "Services removed. Your data is still in $(pwd)/data" ;;
-  *) echo "Usage: ./glp1 status|sync [days]|login|logs [n]|restart|update|backup|url|uninstall" ;;
+  *) echo "Usage: ./glp1 status|sync [days]|login|logs [n]|restart|update|backup|reset-pin|url|uninstall" ;;
 esac

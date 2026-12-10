@@ -14,6 +14,31 @@
   <button class="btn block">Save</button>
 </form>
 
+<form class="card" id="pin" method="post" action="{{ url_for('pin_set') }}">
+  <h2>PIN lock</h2>
+  {% if settings.pin_hash %}
+    <p class="muted" style="margin-top:0">On. Each phone or iPad asks for the PIN once, then remembers it for 90 days.</p>
+    <label for="current">Current PIN</label>
+    <input id="current" name="current" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="current-password" required>
+    <div class="fields">
+      <div><label for="new">New PIN</label><input id="new" name="new" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password"></div>
+      <div><label for="again">New PIN again</label><input id="again" name="again" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password"></div>
+    </div>
+    <div class="fields">
+      <button class="btn block" name="action" value="change">Change PIN</button>
+      <button class="btn ghost block" name="action" value="remove" formnovalidate onclick="return confirm('Remove the PIN? Anyone on your Wi-Fi could then open the app.')">Remove PIN</button>
+    </div>
+  {% else %}
+    <p class="muted" style="margin-top:0">Ask for a 4–8 digit PIN before showing any of your data. Each device asks once, then remembers it for 90 days.</p>
+    <div class="fields">
+      <div><label for="new">PIN</label><input id="new" name="new" type="password" inputmode="numeric" pattern="[0-9]*" minlength="4" maxlength="8" autocomplete="new-password" required></div>
+      <div><label for="again">PIN again</label><input id="again" name="again" type="password" inputmode="numeric" pattern="[0-9]*" minlength="4" maxlength="8" autocomplete="new-password" required></div>
+    </div>
+    <button class="btn block">Turn on PIN</button>
+  {% endif %}
+</form>
+{% if settings.pin_hash %}<form method="post" action="{{ url_for('lock') }}" style="margin:-4px 0 12px"><button class="btn ghost block">Lock this device now</button></form>{% endif %}
+
 <div class="card">
   <h2>Garmin</h2>
   <p style="margin-top:0">Last sync: {{ settings.last_sync or 'never' }}<br><span class="muted">{{ settings.last_sync_status }}</span></p>
