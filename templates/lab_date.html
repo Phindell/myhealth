@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block heading %}Blood test · {{ fmt_date(date, True) }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('labs') }}">‹ All blood tests</a></p>
+<div class="card">
+  <table>
+    <tr><th>Test</th><th class="num">Result</th><th class="num">Previous</th><th></th></tr>
+    {% for e in rows %}
+    <tr>
+      <td><a href="{{ url_for('lab_detail', name=e.r.test_name) }}">{{ e.r.test_name }}</a>
+        {% if ref_text(e.r.ref_low, e.r.ref_high) %}<div class="muted">ref {{ ref_text(e.r.ref_low, e.r.ref_high) }}</div>{% endif %}</td>
+      <td class="num"><b>{{ '%g' % e.r.value }}</b> <span class="muted">{{ e.r.unit or '' }}</span>
+        {% if e.flag %}<div><span class="tag {{ e.flag }}">{{ '↑ High' if e.flag == 'high' else '↓ Low' }}</span></div>{% endif %}</td>
+      <td class="num">{% if e.prev %}{% set d = e.r.value - e.prev.value %}{{ '%g' % e.prev.value }}
+          <div class="delta">{{ '↑' if d > 0 else ('↓' if d < 0 else '=') }} {{ '%g' % (d|abs|round(2)) }} since {{ fmt_date(e.prev.date) }}</div>
+        {% else %}<span class="muted">—</span>{% endif %}</td>
+      <td class="num"><form method="post" action="{{ url_for('delete', table='lab_results', key=e.r.id) }}" onsubmit="return confirm('Delete this result?')"><button class="linkbtn" aria-label="Delete">✕</button></form></td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

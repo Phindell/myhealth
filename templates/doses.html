@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block heading %}Log dose{% endblock %}
+{% block content %}
+<form class="card" method="post">
+  <label for="medication">Medication</label>
+  <select id="medication" name="medication" onchange="document.getElementById('otherwrap').hidden = this.value !== 'Other'">
+    {% set lastmed = last.medication if last else '' %}
+    {% set known = lastmed in meds %}
+    {% for m in meds %}<option {{ 'selected' if (m == lastmed) or (not known and lastmed and m == 'Other') }}>{{ m }}</option>{% endfor %}
+  </select>
+  <div id="otherwrap" {{ '' if (lastmed and not known) else 'hidden' }}>
+    <label for="medication_other">Medication name</label>
+    <input id="medication_other" name="medication_other" value="{{ lastmed if not known else '' }}">
+  </div>
+  <div class="fields">
+    <div><label for="dose_mg">Dose (mg)</label>
+      <input id="dose_mg" name="dose_mg" inputmode="decimal" required value="{{ '%g' % last.dose_mg if last else '' }}" placeholder="2.5"></div>
+    <div><label for="site">Injection site</label>
+      <select id="site" name="site">
+        {% for st in sites %}<option {{ 'selected' if st == next_site }}>{{ st }}</option>{% endfor %}
+        <option value="">Oral / none</option>
+      </select></div>
+    <div><label for="date">Date</label><input id="date" type="date" name="date" value="{{ today }}"></div>
+    <div><label for="time">Time</label><input id="time" type="time" name="time"></div>
+  </div>
+  <label for="notes">Notes</label>
+  <textarea id="notes" name="notes" placeholder="Optional"></textarea>
+  {% if last %}<div class="muted" style="margin-top:8px">Last: {{ '%g' % last.dose_mg }} mg on {{ fmt_date(last.date, True) }}{% if last.site %} in {{ last.site }}{% endif %}. Suggested site: <b>{{ next_site }}</b>.</div>{% endif %}
+  <button class="btn block">Save dose</button>
+</form>
+
+<div class="card">
+  <h2>History</h2>
+  {% if rows %}
+  <table>
+    <tr><th>Date</th><th>Dose</th><th>Site</th><th></th></tr>
+    {% for r in rows %}
+    <tr>
+      <td>{{ fmt_date(r.date, True) }}{% if r.notes %}<div class="muted">{{ r.notes }}</div>{% endif %}</td>
+      <td><b>{{ '%g' % r.dose_mg }} mg</b><div class="muted">{{ r.medication.split(' (')[0] }}</div></td>
+      <td>{{ r.site or '—' }}</td>
+      <td class="num"><form method="post" action="{{ url_for('delete', table='doses', key=r.id) }}" onsubmit="return confirm('Delete this dose?')"><button class="linkbtn" aria-label="Delete">✕</button></form></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<div class="empty">No doses yet.</div>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block heading %}Blood tests{% endblock %}
+{% block content %}
+
+<div class="card">
+  <h2>Latest results</h2>
+  {% if overview %}
+  {% for o in overview %}
+  <a class="list-item" href="{{ url_for('lab_detail', name=o.name) }}" style="color:var(--text);align-items:flex-start">
+    <span><b>{{ o.name }}</b>
+      <div class="muted">{{ fmt_date(o.cur.date, True) }}{% if ref_text(o.cur.ref_low, o.cur.ref_high) %} · ref {{ ref_text(o.cur.ref_low, o.cur.ref_high) }}{% endif %}</div></span>
+    <span style="text-align:right">
+      <span style="white-space:nowrap"><b style="font-size:18px">{{ '%g' % o.cur.value }}</b> <span class="muted">{{ o.cur.unit or '' }}</span></span>
+      {% if o.flag %}<span class="tag {{ o.flag }}">{{ '↑ High' if o.flag == 'high' else '↓ Low' }}</span>{% endif %}
+      <div class="delta">{% if o.diff is not none %}{{ '↑' if o.diff > 0 else ('↓' if o.diff < 0 else '=') }} {{ '%g' % (o.diff|abs|round(2)) }} · was {{ '%g' % o.prev.value }}{% else %}first result{% endif %}</div>
+    </span>
+  </a>
+  {% endfor %}
+  {% else %}<div class="empty">No results yet. Add your first blood test below.</div>{% endif %}
+</div>
+
+<form class="card" method="post" id="labform">
+  <h2>Add results</h2>
+  <label for="date">Date of blood test</label>
+  <input id="date" type="date" name="date" value="{{ today }}">
+  <p class="muted">Fill in only the tests you had. Leave the rest blank.</p>
+  <table>
+    {% for t in tests %}
+    <tr>
+      <td><label for="v{{ loop.index }}" style="margin:0;color:var(--text)">{{ t.name }}</label>
+        <div class="muted">{{ t.unit or '' }}{% if ref_text(t.ref_low, t.ref_high) %} · ref {{ ref_text(t.ref_low, t.ref_high) }}{% endif %}</div></td>
+      <td style="width:42%"><input type="hidden" name="test_name" value="{{ t.name }}">
+        <input id="v{{ loop.index }}" name="value" inputmode="decimal" autocomplete="off"></td>
+    </tr>
+    {% endfor %}
+  </table>
+  <div id="extra"></div>
+  <button type="button" class="btn small ghost" style="margin-top:10px" onclick="addRow()">+ Another test</button>
+  <label for="notes">Notes</label>
+  <input id="notes" name="notes" placeholder="e.g. fasting, lab name">
+  <button class="btn block">Save results</button>
+  <p class="muted">Reference ranges shown are typical values. Edit them in <a href="{{ url_for('settings') }}">Settings</a> to match your lab report.</p>
+</form>
+
+{% if dates %}
+<div class="card">
+  <h2>Past blood tests</h2>
+  {% for d in dates %}
+    <a class="list-item" href="{{ url_for('lab_date', date=d.date) }}"><span>{{ fmt_date(d.date, True) }}</span><span class="muted">{{ d.n }} result{{ 's' if d.n != 1 }} ›</span></a>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+function addRow() {
+  var d = document.createElement('div');
+  d.className = 'fields';
+  d.innerHTML = '<div><label>Test name</label><input name="test_name" list="testnames"></div>' +
+                '<div><label>Value</label><input name="value" inputmode="decimal"></div>';
+  document.getElementById('extra').appendChild(d);
+  d.querySelector('input').focus();
+}
+</script>
+<datalist id="testnames">{% for t in tests %}<option value="{{ t.name }}">{% endfor %}</datalist>
+{% endblock %}

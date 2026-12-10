@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}GLP-1 summary {{ today }}{% endblock %}
+{% block heading %}Summary for doctor{% endblock %}
+{% block header_extra %}<button class="iconbtn" onclick="window.print()" aria-label="Print">⎙</button>{% endblock %}
+{% block content %}
+<p class="muted">Prepared {{ fmt_date(today, True) }}. Tap ⎙ then Share/Print, or Save to Files as PDF.</p>
+
+<div class="card">
+  <h2>Weight</h2>
+  {% if s.current %}
+  <table>
+    <tr><td>Starting weight</td><td class="num">{{ to_disp(s.start.weight_kg) }} {{ unit }} <span class="muted">({{ fmt_date(s.start.date, True) }})</span></td></tr>
+    <tr><td>Current weight</td><td class="num">{{ to_disp(s.current.weight_kg) }} {{ unit }} <span class="muted">({{ fmt_date(s.current.date, True) }})</span></td></tr>
+    <tr><td>Total change</td><td class="num"><b>{{ '%+.1f' % -to_disp(s.lost_kg) }} {{ unit }}</b> ({{ '%+.1f' % -s.lost_pct }}%)</td></tr>
+    {% if s.per_week_kg is not none %}<tr><td>Average per week</td><td class="num">{{ '%+.2f' % -to_disp(s.per_week_kg, 2) }} {{ unit }}</td></tr>{% endif %}
+    {% if s.current.fat_pct %}<tr><td>Body fat</td><td class="num">{{ s.current.fat_pct }}%{% if s.start.fat_pct %} <span class="muted">(was {{ s.start.fat_pct }}%)</span>{% endif %}</td></tr>{% endif %}
+    {% if s.current.bmi %}<tr><td>BMI</td><td class="num">{{ s.current.bmi }}{% if s.start.bmi %} <span class="muted">(was {{ s.start.bmi }})</span>{% endif %}</td></tr>{% endif %}
+  </table>
+  <div class="chart" style="margin-top:10px"><canvas id="rWeight" aria-label="Weight since starting treatment"></canvas></div>
+  {% else %}<div class="empty">No weight data.</div>{% endif %}
+</div>
+
+<div class="card">
+  <h2>Medication history</h2>
+  {% if periods %}
+  <table>
+    <tr><th>Medication</th><th class="num">Dose</th><th>From</th><th>To</th><th class="num">Doses</th></tr>
+    {% for p in periods %}
+    <tr><td>{{ p.medication }}</td><td class="num">{{ '%g' % p.dose_mg }} mg</td><td>{{ fmt_date(p.start, True) }}</td><td>{{ fmt_date(p.end, True) }}</td><td class="num">{{ p.n }}</td></tr>
+    {% endfor %}
+  </table>
+  {% else %}<div class="empty">No doses logged.</div>{% endif %}
+</div>
+
+<div class="card">
+  <h2>Blood pressure</h2>
+  <table>
+    {% for label, a in [('Last 30 days', bp30), ('Last 90 days', bp90)] %}
+    <tr><td>{{ label }}</td><td class="num">{% if a %}<b>{{ a.s|round|int }}/{{ a.d|round|int }}</b>{% if a.p %} · pulse {{ a.p|round|int }}{% endif %} <span class="muted">({{ a.n }} readings)</span>{% else %}—{% endif %}</td></tr>
+    {% endfor %}
+  </table>
+</div>
+
+<div class="card">
+  <h2>Blood tests: latest vs previous</h2>
+  {% if labs %}
+  <table>
+    <tr><th>Test</th><th class="num">Latest</th><th class="num">Previous</th><th class="num">Ref</th></tr>
+    {% for o in labs %}
+    <tr><td>{{ o.name }}</td>
+      <td class="num"><b>{{ '%g' % o.cur.value }}</b> {{ o.cur.unit or '' }}{% if o.flag %} <span class="tag {{ o.flag }}">{{ 'H' if o.flag=='high' else 'L' }}</span>{% endif %}<div class="muted">{{ fmt_date(o.cur.date, True) }}</div></td>
+      <td class="num">{% if o.prev %}{{ '%g' % o.prev.value }}<div class="muted">{{ fmt_date(o.prev.date, True) }}</div>{% else %}—{% endif %}</td>
+      <td class="num muted">{{ ref_text(o.cur.ref_low, o.cur.ref_high) }}</td></tr>
+    {% endfor %}
+  </table>
+  {% else %}<div class="empty">No blood tests recorded.</div>{% endif %}
+</div>
+
+<div class="card">
+  <h2>Side effects: last 30 days</h2>
+  {% if sym %}
+  <table>
+    <tr><th>Symptom</th><th class="num">Times</th><th class="num">Avg</th><th class="num">Worst</th></tr>
+    {% for r in sym %}<tr><td>{{ r.symptom }}</td><td class="num">{{ r.n }}</td><td class="num">{{ r.avg }}</td><td class="num">{{ r.mx }}/5</td></tr>{% endfor %}
+  </table>
+  {% else %}<div class="empty">None logged.</div>{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script>{% if s.first_dose %}GLP.weightChart('rWeight', null, {{ s.first_dose.date|tojson }});{% else %}GLP.weightChart('rWeight', null);{% endif %}</script>{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block heading %}Settings{% endblock %}
+{% block content %}
+<form class="card" method="post">
+  <h2>General</h2>
+  <div class="fields">
+    <div><label for="weight_unit">Weight unit</label>
+      <select id="weight_unit" name="weight_unit"><option value="kg" {{ 'selected' if unit=='kg' }}>kg</option><option value="lb" {{ 'selected' if unit=='lb' }}>lb</option></select></div>
+    <div><label for="dose_interval_days">Days between doses</label>
+      <input id="dose_interval_days" name="dose_interval_days" inputmode="numeric" value="{{ settings.dose_interval_days }}"></div>
+  </div>
+  <label for="goal_weight">Goal weight ({{ unit }}) – optional</label>
+  <input id="goal_weight" name="goal_weight" inputmode="decimal" value="{{ goal }}">
+  <button class="btn block">Save</button>
+</form>
+
+<div class="card">
+  <h2>Garmin</h2>
+  <p style="margin-top:0">Last sync: {{ settings.last_sync or 'never' }}<br><span class="muted">{{ settings.last_sync_status }}</span></p>
+  <p class="muted">Syncs every 2 hours automatically.</p>
+  <form method="post" action="{{ url_for('sync') }}"><button class="btn ghost block">Sync now</button></form>
+  <a class="btn ghost block" href="{{ url_for('garmin_login') }}">Connect / reconnect Garmin account</a>
+</div>
+
+<div class="card">
+  <h2>Doctor visits</h2>
+  <a class="btn block" href="{{ url_for('report') }}">Printable summary</a>
+  <a class="btn ghost block" href="{{ url_for('export_page') }}">Download data (CSV)</a>
+</div>
+
+<div class="card">
+  <h2>Blood test list</h2>
+  <p class="muted" style="margin-top:0">Units and reference ranges are copied onto each new result, so changing them here doesn't alter past results.</p>
+  <div class="row" style="gap:8px">
+    <form method="post" action="{{ url_for('presets') }}" style="flex:1" onsubmit="return confirm('Replace units and ranges of the standard tests?')"><input type="hidden" name="region" value="uk"><button class="btn small {{ '' if settings.lab_region=='uk' else 'ghost' }}" style="width:100%">UK / EU units</button></form>
+    <form method="post" action="{{ url_for('presets') }}" style="flex:1" onsubmit="return confirm('Replace units and ranges of the standard tests?')"><input type="hidden" name="region" value="us"><button class="btn small {{ '' if settings.lab_region=='us' else 'ghost' }}" style="width:100%">US units</button></form>
+  </div>
+  <table style="margin-top:10px">
+    <tr><th>Test</th><th>Unit</th><th class="num">Range</th><th></th></tr>
+    {% for t in tests %}
+    <tr><td>{{ t.name }}</td><td>{{ t.unit or '' }}</td><td class="num">{{ ref_text(t.ref_low, t.ref_high) }}</td>
+      <td class="num"><form method="post" action="{{ url_for('lab_test_delete') }}" onsubmit="return confirm('Remove {{ t.name }} from the list?')"><input type="hidden" name="name" value="{{ t.name }}"><button class="linkbtn" aria-label="Remove">✕</button></form></td></tr>
+    {% endfor %}
+  </table>
+  <form method="post" action="{{ url_for('lab_tests_save') }}">
+    <label for="tname">Add or edit a test (use the same name to edit)</label>
+    <input id="tname" name="name" list="tnames" placeholder="e.g. Ferritin" required>
+    <datalist id="tnames">{% for t in tests %}<option value="{{ t.name }}">{% endfor %}</datalist>
+    <div class="fields3">
+      <div><label for="tunit">Unit</label><input id="tunit" name="unit"></div>
+      <div><label for="tlo">Range low</label><input id="tlo" name="ref_low" inputmode="decimal"></div>
+      <div><label for="thi">Range high</label><input id="thi" name="ref_high" inputmode="decimal"></div>
+    </div>
+    <button class="btn ghost block">Save test</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Add to Home Screen</h2>
+  <p class="muted" style="margin:0">On iPhone or iPad: open this page in Safari, tap Share, then <b>Add to Home Screen</b>. It then opens like an app.</p>
+</div>
+{% endblock %}

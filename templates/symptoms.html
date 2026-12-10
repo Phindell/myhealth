@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block heading %}How do you feel?{% endblock %}
+{% block content %}
+<form class="card" method="post" id="symform">
+  <label for="date">Date</label>
+  <input id="date" type="date" name="date" value="{{ today }}">
+  <label>Tap any symptoms, then rate 1 (mild) – 5 (severe)</label>
+  <div class="chips" id="symchips">
+    {% for sym in symptoms %}<span class="chip" data-sym="{{ sym }}">{{ sym }}</span>{% endfor %}
+    <span class="chip" data-sym="custom">+ Other</span>
+  </div>
+  <div id="sevlist" style="margin-top:10px">
+    {% for sym in symptoms + ['custom'] %}
+    <div class="sym" data-for="{{ sym }}" hidden>
+      {% if sym == 'custom' %}<input name="custom_name" placeholder="Symptom name">{% else %}<b>{{ sym }}</b>{% endif %}
+      <div class="sevs">
+        {% for n in range(1, 6) %}
+          {% set id = 'sev_' ~ loop.index ~ '_' ~ sym|replace(' ', '_')|replace('/', '') %}
+          <input type="radio" id="{{ id }}" name="sev_{{ sym }}" value="{{ n }}" {{ 'checked' if n == 2 }} disabled><label for="{{ id }}">{{ n }}</label>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  <label for="notes">Notes</label>
+  <textarea id="notes" name="notes" placeholder="e.g. after a fatty meal"></textarea>
+  <button class="btn block">Save</button>
+</form>
+
+<div class="card">
+  <h2>Recent</h2>
+  {% if rows %}
+  <table>
+    <tr><th>Date</th><th>Symptom</th><th class="num">Severity</th><th></th></tr>
+    {% for r in rows %}
+    <tr>
+      <td>{{ fmt_date(r.date) }}</td>
+      <td>{{ r.symptom }}{% if r.notes %}<div class="muted">{{ r.notes }}</div>{% endif %}</td>
+      <td class="num">{{ r.severity }}/5</td>
+      <td class="num"><form method="post" action="{{ url_for('delete', table='side_effects', key=r.id) }}" onsubmit="return confirm('Delete?')"><button class="linkbtn" aria-label="Delete">✕</button></form></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<div class="empty">Nothing logged yet.</div>{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll('#symchips .chip').forEach(function (chip) {
+  chip.addEventListener('click', function () {
+    var on = chip.classList.toggle('on');
+    var box = document.querySelector('.sym[data-for="' + CSS.escape(chip.dataset.sym) + '"]');
+    box.hidden = !on;
+    box.querySelectorAll('input').forEach(function (i) { i.disabled = !on; });
+  });
+});
+</script>
+{% endblock %}

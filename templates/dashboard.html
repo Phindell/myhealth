@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block heading %}Progress{% endblock %}
+{% block header_extra %}
+<form method="post" action="{{ url_for('sync') }}" style="margin:0">
+  <button class="iconbtn" aria-label="Sync with Garmin" title="Sync with Garmin">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15 6.7L3 16M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></svg>
+  </button>
+</form>
+{% endblock %}
+{% block content %}
+{% if not garmin_ok %}
+<a class="card" href="{{ url_for('garmin_login') }}" style="display:block;border-color:var(--accent)">
+  <b>Connect your Garmin account</b><div class="muted">Needed to bring in weigh-ins from your scale, plus steps, sleep and heart rate. Tap to connect.</div>
+</a>
+{% endif %}
+
+{% if s.current %}
+<div class="card">
+  <div class="row" style="align-items:flex-end">
+    <div>
+      <div class="muted">Current weight · {{ fmt_date(s.current.date) }}</div>
+      <div class="hero">{{ to_disp(s.current.weight_kg) }} <small>{{ unit }}</small></div>
+    </div>
+    <div style="text-align:right">
+      <div class="muted">Total lost</div>
+      <div class="stat">{{ to_disp(s.lost_kg) }} <small>{{ unit }}</small></div>
+      <div class="muted">{{ '%.1f' % s.lost_pct }}% of start</div>
+    </div>
+  </div>
+  {% if s.goal_pct is not none and s.goal_pct is defined %}
+    <div class="progress" role="img" aria-label="{{ '%.0f' % s.goal_pct }}% of the way to goal"><div style="width: {{ s.goal_pct }}%"></div></div>
+    <div class="row muted"><span>{{ '%.0f' % s.goal_pct }}% to goal</span><span>{{ to_disp(s.to_go_kg) }} {{ unit }} to go · goal {{ to_disp(s.goal_kg) }}</span></div>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="grid2 grid-wrap">
+  <div class="card">
+    <div class="muted">Next dose</div>
+    {% if s.next_dose %}
+      <div class="stat">
+        {% if s.next_in_days < 0 %}<span style="color:var(--crit)">{{ -s.next_in_days }} day{{ 's' if s.next_in_days != -1 }} late</span>
+        {% elif s.next_in_days == 0 %}Today
+        {% elif s.next_in_days == 1 %}Tomorrow
+        {% else %}In {{ s.next_in_days }} days{% endif %}
+      </div>
+      <div class="muted">{{ s.next_dose.strftime('%a %-d %b') }} · {{ '%g' % s.last_dose.dose_mg }} mg</div>
+    {% else %}
+      <div class="stat">—</div><div class="muted"><a href="{{ url_for('doses') }}">Log your first dose</a></div>
+    {% endif %}
+  </div>
+  <div class="card">
+    <div class="muted">Avg per week</div>
+    {% if s.per_week_kg is not none and s.per_week_kg is defined %}
+      <div class="stat">{{ to_disp(s.per_week_kg, 2) }} <small>{{ unit }}</small></div>
+      <div class="muted">{% if s.week_change_kg is not none %}Last 7 days: {{ '%+.1f' % to_disp(s.week_change_kg) }}{% else %}&nbsp;{% endif %}</div>
+    {% else %}
+      <div class="stat">—</div><div class="muted">Needs a week of data</div>
+    {% endif %}
+  </div>
+  <div class="card">
+    <div class="muted">Blood pressure</div>
+    {% if s.last_bp %}
+      {% set c = bp_category(s.last_bp.systolic, s.last_bp.diastolic) %}
+      <div class="stat">{{ s.last_bp.systolic }}/{{ s.last_bp.diastolic }}</div>
+      <div><span class="tag {{ c[0] }}">{{ c[1] }}</span> <span class="muted">{{ fmt_date(s.last_bp.taken_at) }}</span></div>
+    {% else %}
+      <div class="stat">—</div><div class="muted"><a href="{{ url_for('bp') }}">Add a reading</a></div>
+    {% endif %}
+  </div>
+  <div class="card">
+    <div class="muted">On treatment</div>
+    {% if s.first_dose %}
+      <div class="stat">{{ s.weeks_on }} <small>weeks</small></div>
+      <div class="muted">since {{ fmt_date(s.first_dose.date, True) }}</div>
+    {% else %}<div class="stat">—</div><div class="muted">&nbsp;</div>{% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <h2>Weight <a href="{{ url_for('trends') }}">More</a></h2>
+  <div class="range noprint" data-range-for="dashWeight">
+    <button class="btn small ghost" data-days="30">1M</button>
+    <button class="btn small" data-days="90">3M</button>
+    <button class="btn small ghost" data-days="180">6M</button>
+    <button class="btn small ghost" data-days="">All</button>
+  </div>
+  <div class="chart tall"><canvas id="dashWeight" aria-label="Weight over time with dose changes marked"></canvas></div>
+  <div class="muted" style="margin-top:6px">Dashed lines mark dose changes.</div>
+</div>
+
+{% if s.lab_flags %}
+<div class="card">
+  <h2>Latest labs out of range <a href="{{ url_for('labs') }}">Labs</a></h2>
+  {% for r in s.lab_flags %}
+    <div class="list-item"><span>{{ r.test_name }}</span><span><b>{{ '%g' % r.value }}</b> {{ r.unit or '' }} <span class="tag {{ 'low' if r.ref_low is not none and r.value < r.ref_low else 'high' }}">{{ '↓ Low' if r.ref_low is not none and r.value < r.ref_low else '↑ High' }}</span></span></div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>Side effects · last 7 days <a href="{{ url_for('symptoms') }}">Log</a></h2>
+  {% if s.recent_symptoms %}
+    {% for r in s.recent_symptoms %}
+      <div class="list-item"><span>{{ r.symptom }}</span><span class="muted">worst {{ r.sev }}/5 · {{ r.n }}×</span></div>
+    {% endfor %}
+  {% else %}<div class="empty">None logged this week.</div>{% endif %}
+</div>
+
+<p class="muted" style="text-align:center">Last Garmin sync: {{ settings.last_sync or 'never' }}<br>{{ settings.last_sync_status }}</p>
+{% endblock %}
+{% block scripts %}
+<script>GLP.weightChart('dashWeight', 90);</script>
+{% endblock %}

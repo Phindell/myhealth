@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block heading %}Trends{% endblock %}
+{% block content %}
+<div class="range noprint" id="globalRange">
+  <button class="btn small ghost" data-days="30">1M</button>
+  <button class="btn small" data-days="90">3M</button>
+  <button class="btn small ghost" data-days="180">6M</button>
+  <button class="btn small ghost" data-days="365">1Y</button>
+  <button class="btn small ghost" data-days="">All</button>
+</div>
+
+<div class="card"><h2>Weight ({{ unit }})</h2>
+  <div class="chart tall"><canvas id="tWeight" aria-label="Weight over time"></canvas></div>
+  <div class="legend"><span><i style="background:var(--s1)"></i>Weight</span><span><i style="background:var(--marker)"></i>Dose change</span>{% if settings.goal_weight_kg %}<span><i style="background:var(--good)"></i>Goal</span>{% endif %}</div>
+</div>
+<div class="card"><h2>Body fat (%)</h2><div class="chart"><canvas id="tFat" aria-label="Body fat percentage over time"></canvas></div></div>
+<div class="card"><h2>Muscle mass ({{ unit }})</h2><div class="chart"><canvas id="tMuscle" aria-label="Muscle mass over time"></canvas></div>
+  <p class="muted">On GLP-1s, aim to keep muscle steady while fat drops: protein and strength training help.</p></div>
+<div class="card"><h2>Side effects (severity 1–5)</h2><div class="chart"><canvas id="tSym" aria-label="Side effect severity by day"></canvas></div>
+  <p class="muted">Worst severity logged each day. Dashed lines mark dose changes.</p></div>
+<div class="card"><h2>Steps</h2><div class="chart"><canvas id="tSteps" aria-label="Daily steps"></canvas></div></div>
+<div class="card"><h2>Sleep (hours)</h2><div class="chart"><canvas id="tSleep" aria-label="Hours of sleep"></canvas></div></div>
+<div class="card"><h2>Resting heart rate (bpm)</h2><div class="chart"><canvas id="tRhr" aria-label="Resting heart rate"></canvas></div></div>
+
+<form class="card" method="post" action="{{ url_for('weight_add') }}">
+  <h2>Add weight manually</h2>
+  <p class="muted" style="margin-top:0">Only needed if the scale didn't sync. A manual entry replaces the scale reading for that day.</p>
+  <div class="fields3">
+    <div><label for="w">Weight ({{ unit }})</label><input id="w" name="weight" inputmode="decimal" required></div>
+    <div><label for="f">Body fat %</label><input id="f" name="fat_pct" inputmode="decimal"></div>
+    <div><label for="d">Date</label><input id="d" type="date" name="date" value="{{ today }}"></div>
+  </div>
+  <button class="btn block">Save weight</button>
+</form>
+
+<div class="card">
+  <h2>Recent weigh-ins</h2>
+  {% if weights %}
+  <table>
+    <tr><th>Date</th><th class="num">Weight</th><th class="num">Fat %</th><th class="num">Muscle</th><th></th></tr>
+    {% for w in weights %}
+    <tr><td>{{ fmt_date(w.date, True) }}{% if w.source == 'manual' %} <span class="muted">(manual)</span>{% endif %}</td>
+      <td class="num">{{ to_disp(w.weight_kg) }}</td><td class="num">{{ w.fat_pct or '—' }}</td>
+      <td class="num">{{ to_disp(w.muscle_kg) if w.muscle_kg else '—' }}</td>
+      <td class="num"><form method="post" action="{{ url_for('delete', table='weights', key=w.date) }}" onsubmit="return confirm('Delete this weigh-in? (A Garmin one will come back on the next sync.)')"><button class="linkbtn" aria-label="Delete">✕</button></form></td></tr>
+    {% endfor %}
+  </table>
+  {% else %}<div class="empty">No weigh-ins yet. Tap sync on the Home page, or add one above.</div>{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script>GLP.trends(90);</script>{% endblock %}

@@ -1,0 +1,8 @@
+[Unit]
+Description=GLP-1 Tracker: nightly database backup
+
+[Service]
+Type=oneshot
+User=@USER@
+WorkingDirectory=@APP_DIR@
+ExecStart=@APP_DIR@/.venv/bin/python db.py backup

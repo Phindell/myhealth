@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block heading %}{{ name }}{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('labs') }}">‹ All blood tests</a></p>
+<div class="card">
+  <h2>History{% if rows[0].unit %} · {{ rows[0].unit }}{% endif %}</h2>
+  <div class="chart"><canvas id="labChart" aria-label="{{ name }} results over time"></canvas></div>
+  <div class="legend"><span><i style="background:var(--s1)"></i>{{ name }}</span><span><i style="background:var(--good-bg);height:10px"></i>Reference range</span><span><i style="background:var(--marker)"></i>Dose change</span></div>
+</div>
+<div class="card">
+  <table>
+    <tr><th>Date</th><th class="num">Result</th><th class="num">Change</th><th></th></tr>
+    {% for r in rows %}
+    {% set prev = rows[loop.index] if loop.index < rows|length else none %}
+    {% set f = lab_flag(r.value, r.ref_low, r.ref_high) %}
+    <tr>
+      <td>{{ fmt_date(r.date, True) }}{% if r.notes %}<div class="muted">{{ r.notes }}</div>{% endif %}</td>
+      <td class="num"><b>{{ '%g' % r.value }}</b> {% if f %}<span class="tag {{ f }}">{{ '↑' if f == 'high' else '↓' }}</span>{% endif %}
+        {% if ref_text(r.ref_low, r.ref_high) %}<div class="muted">ref {{ ref_text(r.ref_low, r.ref_high) }}</div>{% endif %}</td>
+      <td class="num">{% if prev %}{% set d = r.value - prev.value %}<span class="delta">{{ '↑' if d > 0 else ('↓' if d < 0 else '=') }} {{ '%g' % (d|abs|round(2)) }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td class="num"><form method="post" action="{{ url_for('delete', table='lab_results', key=r.id) }}" onsubmit="return confirm('Delete this result?')"><button class="linkbtn" aria-label="Delete">✕</button></form></td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}
+{% block scripts %}<script>GLP.labChart('labChart', {{ name|tojson }});</script>{% endblock %}

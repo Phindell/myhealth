@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block heading %}Connect Garmin{% endblock %}
+{% block content %}
+<p><a href="{{ url_for('settings') }}">‹ Settings</a></p>
+{% if mfa_key %}
+<form class="card" method="post" action="{{ url_for('garmin_mfa') }}">
+  <h2>Verification code</h2>
+  <p class="muted" style="margin-top:0">Garmin sent you a code by email or text. Enter it here.</p>
+  <input type="hidden" name="key" value="{{ mfa_key }}">
+  <input class="big-num" name="code" inputmode="numeric" autocomplete="one-time-code" required autofocus>
+  <button class="btn block">Verify</button>
+</form>
+{% else %}
+<form class="card" method="post">
+  {% if logged_in %}<div class="flash ok">Already connected. Log in again only if syncing says the login expired.</div>{% endif %}
+  <p class="muted" style="margin-top:0">Use the same account your scale uploads to. Your password goes straight to Garmin and is <b>not saved</b>. Only Garmin's login tokens are kept on the Pi.</p>
+  <label for="email">Garmin email</label>
+  <input id="email" name="email" type="email" autocomplete="username" required>
+  <label for="password">Garmin password</label>
+  <input id="password" name="password" type="password" autocomplete="current-password" required>
+  <button class="btn block">Connect</button>
+</form>
+{% endif %}
+{% endblock %}

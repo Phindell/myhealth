@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block heading %}Blood pressure{% endblock %}
+{% block content %}
+<form class="card" method="post">
+  <div class="fields3">
+    <div><label for="systolic">Systolic</label><input id="systolic" name="systolic" inputmode="numeric" pattern="[0-9]*" required placeholder="120"></div>
+    <div><label for="diastolic">Diastolic</label><input id="diastolic" name="diastolic" inputmode="numeric" pattern="[0-9]*" required placeholder="80"></div>
+    <div><label for="pulse">Pulse</label><input id="pulse" name="pulse" inputmode="numeric" pattern="[0-9]*" placeholder="70"></div>
+  </div>
+  <div class="fields">
+    <div><label for="date">Date</label><input id="date" type="date" name="date" value="{{ today }}"></div>
+    <div><label for="time">Time</label><input id="time" type="time" name="time" data-now></div>
+  </div>
+  <div class="fields">
+    <div><label for="arm">Arm</label><select id="arm" name="arm"><option value="">—</option><option>Left</option><option>Right</option></select></div>
+    <div><label for="notes">Notes</label><input id="notes" name="notes" placeholder="Optional"></div>
+  </div>
+  <button class="btn block">Save reading</button>
+</form>
+
+<div class="grid2 grid-wrap">
+  {% for label, a in [('7-day average', avg7), ('30-day average', avg30)] %}
+  <div class="card">
+    <div class="muted">{{ label }}</div>
+    {% if a %}
+      {% set c = bp_category(a.s|round|int, a.d|round|int) %}
+      <div class="stat">{{ a.s|round|int }}/{{ a.d|round|int }}</div>
+      <div><span class="tag {{ c[0] }}">{{ c[1] }}</span></div>
+      <div class="muted">{{ a.n }} reading{{ 's' if a.n != 1 }}{% if a.p %} · pulse {{ a.p|round|int }}{% endif %}</div>
+    {% else %}<div class="stat">—</div><div class="muted">No readings</div>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <h2>Trend</h2>
+  <div class="range noprint" data-range-for="bpChart">
+    <button class="btn small ghost" data-days="30">1M</button>
+    <button class="btn small" data-days="90">3M</button>
+    <button class="btn small ghost" data-days="365">1Y</button>
+    <button class="btn small ghost" data-days="">All</button>
+  </div>
+  <div class="chart"><canvas id="bpChart" aria-label="Systolic and diastolic blood pressure over time"></canvas></div>
+  <div class="legend"><span><i style="background:var(--s1)"></i>Systolic</span><span><i style="background:var(--s2)"></i>Diastolic</span><span><i style="background:var(--marker)"></i>Dose change</span></div>
+</div>
+
+<div class="card">
+  <h2>History</h2>
+  {% if rows %}
+  <table>
+    <tr><th>When</th><th class="num">BP</th><th class="num">Pulse</th><th></th><th></th></tr>
+    {% for r in rows %}
+    {% set c = bp_category(r.systolic, r.diastolic) %}
+    <tr>
+      <td>{{ fmt_date(r.taken_at) }} <span class="muted">{{ r.taken_at[11:16] }}</span>{% if r.notes or r.arm %}<div class="muted">{{ r.arm or '' }}{{ ' · ' if r.arm and r.notes }}{{ r.notes or '' }}</div>{% endif %}</td>
+      <td class="num"><b>{{ r.systolic }}/{{ r.diastolic }}</b></td>
+      <td class="num">{{ r.pulse or '—' }}</td>
+      <td><span class="tag {{ c[0] }}">{{ c[1] }}</span></td>
+      <td class="num"><form method="post" action="{{ url_for('delete', table='blood_pressure', key=r.id) }}" onsubmit="return confirm('Delete this reading?')"><button class="linkbtn" aria-label="Delete">✕</button></form></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<div class="empty">No readings yet.</div>{% endif %}
+  <p class="muted">Categories follow the American Heart Association bands. Your doctor's targets may differ.</p>
+</div>
+{% endblock %}
+{% block scripts %}<script>GLP.bpChart('bpChart', 90);</script>{% endblock %}

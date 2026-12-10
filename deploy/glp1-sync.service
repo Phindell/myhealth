@@ -1,0 +1,11 @@
+[Unit]
+Description=GLP-1 Tracker: sync from Garmin Connect
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=@USER@
+WorkingDirectory=@APP_DIR@
+EnvironmentFile=@APP_DIR@/.env
+ExecStart=@APP_DIR@/.venv/bin/python garmin_sync.py
