@@ -118,6 +118,10 @@ def connect():
 def init_db():
     with connect() as conn:
         conn.executescript(SCHEMA)
+        # Additive migrations for databases created by older versions.
+        cols = {r["name"] for r in conn.execute("PRAGMA table_info(weights)")}
+        if "notes" not in cols:
+            conn.execute("ALTER TABLE weights ADD COLUMN notes TEXT")
         for k, v in DEFAULT_SETTINGS.items():
             conn.execute("INSERT OR IGNORE INTO settings(key, value) VALUES (?, ?)", (k, v))
         if conn.execute("SELECT COUNT(*) FROM lab_tests").fetchone()[0] == 0:

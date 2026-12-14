@@ -39,7 +39,7 @@
   <table>
     <tr><th>Date</th><th class="num">Weight</th><th class="num">Fat %</th><th class="num">Muscle</th><th></th></tr>
     {% for w in weights %}
-    <tr><td>{{ fmt_date(w.date, True) }}{% if w.source == 'manual' %} <span class="muted">(manual)</span>{% endif %}</td>
+    <tr><td>{{ fmt_date(w.date, True) }}{% if w.source == 'manual' %} <span class="muted">(manual)</span>{% endif %}{% if w.notes %}<div class="muted">{{ w.notes }}</div>{% endif %}</td>
       <td class="num">{{ to_disp(w.weight_kg) }}</td><td class="num">{{ w.fat_pct or '—' }}</td>
       <td class="num">{{ to_disp(w.muscle_kg) if w.muscle_kg else '—' }}</td>
       <td class="num"><form method="post" action="{{ url_for('delete', table='weights', key=w.date) }}" onsubmit="return confirm('Delete this weigh-in? (A Garmin one will come back on the next sync.)')"><button class="linkbtn" aria-label="Delete">✕</button></form></td></tr>

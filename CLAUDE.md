@@ -55,4 +55,5 @@ Then check the pages at iPhone size (Playwright `devices['iPhone 13']`), in both
 - Built Dec 2026: doses, side effects, weight and body composition from Garmin, BP, blood tests, trends, CSV and PDF doctor summary, PIN lock. Originally called "GLP-1 Tracker" and renamed to MyHealth.
 - Installed on the Pi, Garmin connected and syncing, Tailscale HTTPS set up.
 - Added period log and the under-145-lb weigh-in filter.
+- `scripts/import_history.py` imports past weights/doses/settings from a CSV pasted on the Pi (personal data is never committed). Used once to load the owner's Zepbound history (Sep–Dec 2026 weekly averages as manual weigh-ins with notes; doses only on the 3 dates they gave). `weights.notes` column added for this.
 - Ideas not done yet: making the Pi a Tailscale subnet router to reach the whole home network.

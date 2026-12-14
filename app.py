@@ -672,7 +672,7 @@ def presets():
 # ---------- export / report ----------
 
 EXPORTS = {
-    "weights": "SELECT * FROM weights ORDER BY date",
+    "weights": "SELECT date, weight_kg, fat_pct, muscle_kg, water_pct, bone_kg, bmi, source, notes FROM weights ORDER BY date",
     "doses": "SELECT date, time, medication, dose_mg, site, notes FROM doses ORDER BY date",
     "side_effects": "SELECT date, symptom, severity, notes FROM side_effects ORDER BY date",
     "blood_pressure": "SELECT taken_at, systolic, diastolic, pulse, arm, notes FROM blood_pressure ORDER BY taken_at",
