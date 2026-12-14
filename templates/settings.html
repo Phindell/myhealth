@@ -11,6 +11,9 @@
   </div>
   <label for="goal_weight">Goal weight ({{ unit }}) – optional</label>
   <input id="goal_weight" name="goal_weight" inputmode="decimal" value="{{ goal }}">
+  <label for="ignore_below">Ignore scale weigh-ins under ({{ unit }})</label>
+  <input id="ignore_below" name="ignore_below" inputmode="decimal" value="{{ ignore_below }}" placeholder="off">
+  <div class="muted" style="margin-top:4px">Lighter weigh-ins are someone else on the scale (like the kids), so they're not brought in from Garmin. Weights you add by hand are always kept.</div>
   <button class="btn block">Save</button>
 </form>
 

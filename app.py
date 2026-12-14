@@ -369,6 +369,69 @@ def lab_test_delete():
     return redirect(url_for("settings"))
 
 
+# ---------- period log (dates and flow only: no symptoms, reminders or predictions) ----------
+
+FLOWS = ["Spotting", "Light", "Medium", "Heavy"]
+
+
+def _period_rows(conn):
+    rows = [dict(r) for r in conn.execute("SELECT * FROM periods ORDER BY start_date DESC, id DESC")]
+    for i, r in enumerate(rows):
+        start = parse_date(r["start_date"])
+        end = parse_date(r["end_date"]) if r["end_date"] else None
+        r["days"] = (end - start).days + 1 if end else None
+        r["day_now"] = (dt.date.today() - start).days + 1 if not end else None
+        nxt_older = rows[i + 1] if i + 1 < len(rows) else None
+        r["cycle"] = (start - parse_date(nxt_older["start_date"])).days if nxt_older else None
+    return rows
+
+
+@app.route("/period", methods=["GET", "POST"])
+def period():
+    if request.method == "POST":
+        pid = request.form.get("id")
+        start = request.form.get("start_date") or None
+        end = request.form.get("end_date") or None
+        flow = request.form.get("flow") or None
+        if flow and flow not in FLOWS:
+            abort(400)
+        if pid:  # edit or mark ended
+            row = g.db.execute("SELECT * FROM periods WHERE id=?", (pid,)).fetchone()
+            if not row:
+                abort(404)
+            start = start or row["start_date"]
+            flow = flow or row["flow"]
+            if request.form.get("action") == "end":
+                end = end or today()
+        else:
+            start = start or today()
+            open_ = g.db.execute("SELECT id FROM periods WHERE end_date IS NULL").fetchone()
+            if open_ and not end:
+                flash("Your current period hasn't been marked as ended yet. End it first.", "error")
+                return redirect(url_for("period"))
+        if end and end < start:
+            flash("The end date can't be before the start date.", "error")
+            return redirect(url_for("period"))
+        if pid:
+            g.db.execute("UPDATE periods SET start_date=?, end_date=?, flow=? WHERE id=?", (start, end, flow, pid))
+            flash("Period ended." if request.form.get("action") == "end" else "Saved.", "ok")
+        else:
+            g.db.execute("INSERT INTO periods(start_date, end_date, flow) VALUES (?,?,?)", (start, end, flow))
+            flash("Period start saved." if not end else "Period saved.", "ok")
+        return redirect(url_for("period"))
+    rows = _period_rows(g.db)
+    current = rows[0] if rows and not rows[0]["end_date"] else None
+    cycles = [r["cycle"] for r in rows[:7] if r["cycle"]][:6]
+    lengths = [r["days"] for r in rows if r["days"]][:6]
+    stats = None
+    if cycles:
+        stats = {"n": len(cycles), "min": min(cycles), "max": max(cycles), "avg": round(sum(cycles) / len(cycles)),
+                 "len_avg": round(sum(lengths) / len(lengths)) if lengths else None}
+    since = (dt.date.today() - parse_date(rows[0]["start_date"])).days if rows and not current else None
+    return render_template("period.html", rows=rows, current=current, stats=stats, since=since, flows=FLOWS,
+                           page="period")
+
+
 # ---------- trends / weights ----------
 
 @app.route("/trends")
@@ -393,7 +456,7 @@ def weight_add():
 
 # ---------- delete (any table) ----------
 
-DELETABLE = {"doses": "id", "side_effects": "id", "blood_pressure": "id", "lab_results": "id", "weights": "date"}
+DELETABLE = {"periods": "id", "doses": "id", "side_effects": "id", "blood_pressure": "id", "lab_results": "id", "weights": "date"}
 
 
 @app.route("/delete/<table>/<key>", methods=["POST"])
@@ -583,11 +646,16 @@ def settings():
         db.set_setting(g.db, "dose_interval_days", fnum("dose_interval_days", int) or 7)
         goal = fnum("goal_weight")
         db.set_setting(g.db, "goal_weight_kg", round(from_disp(goal), 2) if goal else "")
+        floor = fnum("ignore_below")
+        db.set_setting(g.db, "ignore_below_kg", round(from_disp(floor), 2) if floor else "0")
         flash("Settings saved.", "ok")
         return redirect(url_for("settings"))
     tests = g.db.execute("SELECT * FROM lab_tests ORDER BY sort, name").fetchall()
     goal = g.settings.get("goal_weight_kg")
-    return render_template("settings.html", tests=tests, goal=to_disp(float(goal)) if goal else "", page="settings")
+    floor = float(g.settings.get("ignore_below_kg") or 0)
+    return render_template("settings.html", tests=tests, goal=to_disp(float(goal)) if goal else "",
+                           ignore_below=("%g" % to_disp(floor, 0 if unit() == "lb" else 1)) if floor else "",
+                           page="settings")
 
 
 @app.route("/settings/presets", methods=["POST"])
@@ -610,6 +678,7 @@ EXPORTS = {
     "blood_pressure": "SELECT taken_at, systolic, diastolic, pulse, arm, notes FROM blood_pressure ORDER BY taken_at",
     "lab_results": "SELECT date, test_name, value, unit, ref_low, ref_high, notes FROM lab_results ORDER BY test_name, date",
     "daily_stats": "SELECT * FROM daily_stats ORDER BY date",
+    "periods": "SELECT start_date, end_date, flow FROM periods ORDER BY start_date",
 }
 
 

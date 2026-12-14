@@ -89,7 +89,16 @@ def _num(v, scale=1.0):
         return None
 
 
+def min_weight_kg(conn):
+    """Weigh-ins below this are someone else (the kids) using the scale, and are skipped."""
+    try:
+        return float(db.get_setting(conn, "ignore_below_kg") or 0)
+    except ValueError:
+        return 0.0
+
+
 def sync_weights(g, conn, days):
+    floor = min_weight_kg(conn)
     end = dt.date.today()
     start = end - dt.timedelta(days=days)
     data = g.get_body_composition(start.isoformat(), end.isoformat()) or {}
@@ -102,7 +111,7 @@ def sync_weights(g, conn, days):
         if not day and e.get("date"):
             day = dt.datetime.fromtimestamp(e["date"] / 1000).date().isoformat()
         w = _num(e.get("weight"), 0.001)  # grams -> kg
-        if not day or not w:
+        if not day or not w or w < floor:
             continue
         conn.execute(
             """INSERT INTO weights(date, weight_kg, fat_pct, muscle_kg, water_pct, bone_kg, bmi, source)
@@ -157,11 +166,18 @@ def run_sync(days=None):
     db.init_db()
     conn = db.connect()
     first = conn.execute("SELECT COUNT(*) FROM weights WHERE source='garmin'").fetchone()[0] == 0
-    weight_days = days or (730 if first else 14)
+    # If the "ignore below" limit changed, drop synced weigh-ins under it and re-check the full history,
+    # so a day where a child weighed in after you picks up your own reading again.
+    floor = min_weight_kg(conn)
+    filter_changed = db.get_setting(conn, "ignore_below_applied") != str(floor)
+    if filter_changed:
+        conn.execute("DELETE FROM weights WHERE source='garmin' AND weight_kg < ?", (floor,))
+    weight_days = days or (730 if first or filter_changed else 14)
     stat_days = min(days or (30 if first else 7), 90)
     try:
         g = client()
         w = sync_weights(g, conn, weight_days)
+        db.set_setting(conn, "ignore_below_applied", str(floor))
         conn.commit()
         d = sync_daily(g, conn, stat_days)
         msg = f"Synced {w} weigh-ins and {d} days of activity/sleep."

@@ -34,7 +34,8 @@ The Mi scale → Garmin upload is a **separate, existing script** on the Pi. MyH
 ## Architecture
 - `app.py`: Flask app, served by waitress. Server-rendered Jinja pages plus `/api/series` JSON for charts. It also holds the PIN lock (`before_request`), the Garmin web login (`/garmin/login` and `/garmin/mfa`), CSV export, `/report` and `/report.pdf`.
 - `db.py`: schema, settings key/value table, lab presets (UK and US units), and backup. `python db.py backup` and `python db.py reset-pin` work from the command line.
-- `garmin_sync.py`: uses `garminconnect` (0.3.x API). It pulls body composition (grams to kg) and daily steps, sleep and resting HR. Rows with `source='manual'` in `weights` are never overwritten.
+- `garmin_sync.py`: uses `garminconnect` (0.3.x API). It pulls body composition (grams to kg) and daily steps, sleep and resting HR. Rows with `source='manual'` in `weights` are never overwritten. **Weigh-ins under `settings.ignore_below_kg` (default 145 lb = 65.77 kg) are skipped**: those are the owner's kids using the same scale. The owner's goal is 150 lb, so the cutoff must stay below that. Changing the cutoff deletes synced rows under it and re-checks 2 years of history once.
+- **Period log** (`/period`, table `periods`): start date, end date and flow (Spotting/Light/Medium/Heavy) only. Cycles are irregular. The owner explicitly does **not** want symptom tracking, reminders or predictions here. It is not in the doctor PDF (privacy); it is in the CSV export.
 - `pdf_report.py`: the doctor summary PDF, made with fpdf2 and DejaVu fonts. It falls back to plain ASCII if the fonts are missing.
 - `templates/`: one page per tab (Home, Dose, Feel, BP, Labs, Trends) plus Settings, report, PIN and Garmin login.
 - `static/app.js`: Chart.js helpers (`GLP.weightChart`, `bpChart`, `labChart`, `trends`, `sharePdf`). Dose-change markers and reference bands are drawn by custom plugins. Chart.js is vendored in `static/vendor/`.
@@ -53,4 +54,5 @@ Then check the pages at iPhone size (Playwright `devices['iPhone 13']`), in both
 ## History
 - Built Dec 2026: doses, side effects, weight and body composition from Garmin, BP, blood tests, trends, CSV and PDF doctor summary, PIN lock. Originally called "GLP-1 Tracker" and renamed to MyHealth.
 - Installed on the Pi, Garmin connected and syncing, Tailscale HTTPS set up.
+- Added period log and the under-145-lb weigh-in filter.
 - Ideas not done yet: making the Pi a Tailscale subnet router to reach the whole home network.

@@ -8,6 +8,8 @@ A small, private web app for the Raspberry Pi. It keeps your GLP-1 progress toge
 - **Blood pressure**: readings, 7- and 30-day averages, category colours, and a trend chart
 - **Blood tests**: enter a whole panel at once, see the change against your last result, out-of-range flags and history charts
 - **Garmin stats**: steps, sleep and resting heart rate
+- **Period log**: start, end and flow, with cycle and period lengths (no reminders or predictions)
+- Weigh-ins under 145 lb are ignored (someone else on the scale). Change this in Settings.
 - **Doctor summary**: a printable page, a one-tap Share PDF (with the weight chart) and CSV export
 
 Charts mark every dose change, so you can see how each step-up affects weight, BP, labs and side effects.

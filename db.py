@@ -51,6 +51,14 @@ CREATE INDEX IF NOT EXISTS idx_doses_date ON doses(date);
 CREATE INDEX IF NOT EXISTS idx_se_date ON side_effects(date);
 CREATE INDEX IF NOT EXISTS idx_bp_taken ON blood_pressure(taken_at);
 CREATE INDEX IF NOT EXISTS idx_lab_test ON lab_results(test_name, date);
+CREATE TABLE IF NOT EXISTS periods (
+    id INTEGER PRIMARY KEY,
+    start_date TEXT NOT NULL,
+    end_date TEXT,
+    flow TEXT,
+    notes TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_periods_start ON periods(start_date);
 """
 
 # Typical adult reference ranges. Labs differ: always prefer the range printed on your report.
@@ -93,6 +101,8 @@ DEFAULT_SETTINGS = {
     "last_sync": "",
     "last_sync_status": "",
     "pin_hash": "",
+    "ignore_below_kg": "65.77",   # 145 lb: lighter weigh-ins are the kids, not you
+    "ignore_below_applied": "",
 }
 
 

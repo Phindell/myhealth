@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block heading %}Period{% endblock %}
+{% macro flowpick(name_prefix, selected) %}
+<div class="flowpick">
+  {% for f in flows %}
+    <input type="radio" id="{{ name_prefix }}_{{ f }}" name="flow" value="{{ f }}" {{ 'checked' if f == selected }}><label for="{{ name_prefix }}_{{ f }}">{{ f }}</label>
+  {% endfor %}
+</div>
+{% endmacro %}
+{% macro drops(flow) %}{% set n = {'Spotting': 1, 'Light': 2, 'Medium': 3, 'Heavy': 4}.get(flow, 0) %}{% if n %}<span class="drops" aria-hidden="true">{{ '●' * n }}{{ '○' * (4 - n) }}</span>{% endif %}{% endmacro %}
+{% block content %}
+
+{% if current %}
+<form class="card" method="post">
+  <div class="muted">Current period · started {{ fmt_date(current.start_date, True) }}</div>
+  <div class="hero">Day {{ current.day_now }}</div>
+  <input type="hidden" name="id" value="{{ current.id }}">
+  <label>Flow</label>
+  {{ flowpick('cur', current.flow) }}
+  <label for="end_date">End date</label>
+  <input id="end_date" type="date" name="end_date" value="{{ today }}" min="{{ current.start_date }}" max="{{ today }}">
+  <div class="fields">
+    <button class="btn ghost block" name="action" value="save">Save flow</button>
+    <button class="btn block" name="action" value="end">Period ended</button>
+  </div>
+</form>
+{% else %}
+<form class="card" method="post">
+  {% if since is not none %}<div class="muted" style="margin-bottom:4px">Last period started {{ since }} day{{ 's' if since != 1 }} ago</div>{% endif %}
+  <label for="start_date">Period started</label>
+  <input id="start_date" type="date" name="start_date" value="{{ today }}" max="{{ today }}">
+  <label>Flow</label>
+  {{ flowpick('new', 'Medium') }}
+  <details>
+    <summary>Adding a past period? Set the end date</summary>
+    <label for="past_end">End date</label>
+    <input id="past_end" type="date" name="end_date" max="{{ today }}">
+  </details>
+  <button class="btn block">Save</button>
+</form>
+{% endif %}
+
+{% if stats %}
+<div class="grid2 grid-wrap">
+  <div class="card">
+    <div class="muted">Cycle length</div>
+    <div class="stat">{{ stats.min }}{% if stats.max != stats.min %}–{{ stats.max }}{% endif %} <small>days</small></div>
+    <div class="muted">average {{ stats.avg }} · last {{ stats.n }} cycle{{ 's' if stats.n != 1 }}</div>
+  </div>
+  <div class="card">
+    <div class="muted">Period length</div>
+    <div class="stat">{{ stats.len_avg or '—' }} <small>days avg</small></div>
+    <div class="muted">&nbsp;</div>
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>History</h2>
+  {% if rows %}
+  <table>
+    <tr><th>Started</th><th class="num">Days</th><th>Flow</th><th class="num">Cycle</th><th></th></tr>
+    {% for r in rows %}
+    <tr>
+      <td>{{ fmt_date(r.start_date, True) }}{% if r.end_date %}<div class="muted">to {{ fmt_date(r.end_date) }}</div>{% else %}<div class="muted">ongoing</div>{% endif %}</td>
+      <td class="num">{{ r.days or ('day ' ~ r.day_now) }}</td>
+      <td>{{ drops(r.flow) }}<div class="muted">{{ r.flow or '—' }}</div></td>
+      <td class="num">{% if r.cycle %}{{ r.cycle }} d{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td class="num">
+        <details>
+          <summary aria-label="Edit">Edit</summary>
+        </details>
+      </td>
+    </tr>
+    <tr class="editrow" hidden><td colspan="5">
+      <form method="post">
+        <input type="hidden" name="id" value="{{ r.id }}">
+        <div class="fields">
+          <div><label>Started</label><input type="date" name="start_date" value="{{ r.start_date }}" max="{{ today }}"></div>
+          <div><label>Ended</label><input type="date" name="end_date" value="{{ r.end_date or '' }}" max="{{ today }}"></div>
+        </div>
+        <label>Flow</label>
+        {{ flowpick('e' ~ r.id, r.flow) }}
+        <div class="fields">
+          <button class="btn block" name="action" value="save">Save</button>
+          <button class="btn ghost block" formaction="{{ url_for('delete', table='periods', key=r.id) }}" formnovalidate onclick="return confirm('Delete this period?')">Delete</button>
+        </div>
+      </form>
+    </td></tr>
+    {% endfor %}
+  </table>
+  <p class="muted">Cycle = days from the start of the period before. Tap Edit to fix dates or flow.</p>
+  {% else %}<div class="empty">Nothing logged yet.</div>{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll('tr + tr.editrow').forEach(function (row) {
+  var toggle = row.previousElementSibling.querySelector('details');
+  toggle.addEventListener('toggle', function () { row.hidden = !toggle.open; });
+});
+</script>
+{% endblock %}
