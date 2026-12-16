@@ -19,7 +19,7 @@ A personal GLP-1 progress tracker. It runs on the owner's Raspberry Pi and is us
 | Garmin login tokens | `~/.garminconnect` (no password is stored) |
 | Services | `myhealth.service` (web app), `myhealth-sync.timer` (every 2 h), `myhealth-backup.timer` (03:15) |
 
-The Mi scale → Garmin upload is a **separate, existing script** on the Pi. MyHealth only reads from Garmin Connect. Never modify that script.
+The Mi scale → Garmin upload is a **separate, existing script** on the Pi: `~/ble-scale-sync` (not a systemd unit). MyHealth only reads from Garmin Connect; never modify that script from this repo. If weigh-ins are missing in MyHealth, first check whether Garmin has them (Dec 2026: the owner's readings stopped reaching Garmin while a child's got through; it was fixed in ble-scale-sync's own settings, with Claude on the Pi).
 
 ## Shipping a change
 1. Edit, test locally (below), commit, and push to `main` on `Phindell/myhealth`. The repo is **public**: never commit health data, `.env`, tokens or the owner's email.
